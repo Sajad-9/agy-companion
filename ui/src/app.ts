@@ -574,13 +574,26 @@ function renderLoop(now: number) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, rect.width, rect.height);
 
-    // Subtle ground glow shadow
     const accent = state.rgb.hex || "#3B82F6";
+    const centerY = rect.height * 0.5;
+    const footOffset = state.skin === "rog-bot" ? 60 : state.skin === "pixel-dragon" ? 46 : 54;
+    const shadowY = Math.min(rect.height - 8, centerY + footOffset * state.size);
+    const shadowBounce = Math.max(0.72, 1 - boopBounce * 0.24);
+
+    // Ground glow shadow anchored directly beneath the scaled pet
     ctx.save();
     ctx.fillStyle = accent;
-    ctx.globalAlpha = 0.16;
+    ctx.globalAlpha = 0.2 * shadowBounce;
     ctx.beginPath();
-    ctx.ellipse(rect.width / 2, rect.height * 0.82, 46 * state.size, 10 * state.size, 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      rect.width / 2,
+      shadowY,
+      44 * state.size * shadowBounce,
+      9 * state.size * shadowBounce,
+      0,
+      0,
+      Math.PI * 2,
+    );
     ctx.fill();
     ctx.restore();
 
@@ -588,11 +601,11 @@ function renderLoop(now: number) {
     if (now - lastSpawnTs > 380) {
       lastSpawnTs = now;
       if (state.mood === "working") {
-        spawnParticles("spark", 2, accent, rect.width / 2, rect.height * 0.56);
+        spawnParticles("spark", 2, accent, rect.width / 2, centerY + 10 * state.size);
       } else if (state.mood === "celebrating" || state.mood === "party") {
-        spawnParticles("confetti", 4, accent, rect.width / 2, rect.height * 0.35);
+        spawnParticles("confetti", 4, accent, rect.width / 2, centerY - 24 * state.size);
       } else if (state.mood === "sleepy") {
-        spawnParticles("zzz", 1, "#94A3B8", rect.width / 2 + 26, rect.height * 0.32);
+        spawnParticles("zzz", 1, "#94A3B8", rect.width / 2 + 26 * state.size, centerY - 28 * state.size);
       }
     }
 
@@ -608,7 +621,7 @@ function renderLoop(now: number) {
 
     // Draw scaled Pet
     ctx.save();
-    ctx.translate(rect.width / 2, rect.height * 0.52);
+    ctx.translate(rect.width / 2, centerY);
     ctx.scale(state.size, state.size);
     if (state.skin === "rog-bot") drawRogBot(t, accent, state.mood);
     else if (state.skin === "pixel-dragon") drawPixelDragon(t, accent, state.mood);
