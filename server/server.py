@@ -17,7 +17,14 @@ from mcp.types import CallToolResult, TextContent
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rgb_bridge import RGBBridge, normalize_color  # noqa: E402
-from state_store import append_history, load_state, resolve_data_dir, save_state  # noqa: E402
+from state_store import (  # noqa: E402
+    append_history,
+    load_state,
+    pick_boop_line,
+    react_to_words,
+    resolve_data_dir,
+    save_state,
+)
 
 APP_URI = "ui://companion/app.html"
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
@@ -176,12 +183,28 @@ def _sync_hardware_locked(state: dict[str, Any]) -> dict[str, Any]:
 
 
 def _rgb_watcher_loop() -> None:
-    """Background daemon that mirrors hook-triggered state.json updates to RGB hardware."""
+    """Background daemon that mirrors state.json updates to RGB hardware and handles auto-sleep."""
     last_key: tuple[str, int, str, float] | None = None
     while True:
         try:
             with _STATE_LOCK:
                 state = load_state(DATA_DIR)
+                now = time.time()
+                last_act = float(state.get("lastAgentActivityAt") or 0.0)
+                sleep_after = max(15, int(state.get("autoSleepSeconds") or 45))
+                if (
+                    state.get("behavior", "auto") == "auto"
+                    and last_act > 0
+                    and (now - last_act) >= sleep_after
+                    and state.get("mood") != "sleepy"
+                ):
+                    state["mood"] = "sleepy"
+                    state["statusText"] = "Zzz... Agy is quiet, taking a nap"
+                    if (state.get("rgb") or {}).get("mode", "auto") == "auto":
+                        state["rgb"]["hex"] = str((state.get("autoColors") or {}).get("sleepy", "#6366F1"))
+                    append_history(state, "Sleep", state["statusText"], state["rgb"]["hex"])
+                    state = save_state(state, DATA_DIR)
+
                 rgb = state.get("rgb") or {}
                 hex_color = str(rgb.get("hex") or "#3B82F6")
                 brightness = int(rgb.get("brightness", 100))
@@ -197,7 +220,7 @@ def _rgb_watcher_loop() -> None:
                     last_key = (hex_color, brightness, effect, float(state.get("updatedAt", updated_at)))
         except Exception:
             pass
-        time.sleep(0.2)
+        time.sleep(0.25)
 
 
 @mcp.resource(
@@ -427,10 +450,71 @@ def app_pet_boop() -> CallToolResult:
         state["petCount"] = int(state.get("petCount", 0)) + 1
         state["xp"] = int(state.get("xp", 0)) + 5
         state["mood"] = "happy"
-        state["statusText"] = f"Purr~ (+5 XP! Petted {state['petCount']}x)"
+        state["lastAgentActivityAt"] = time.time()
+        skin = str(state.get("skin") or "cyber-cat")
+        state["statusText"] = pick_boop_line(skin)
+        if (state.get("rgb") or {}).get("mode", "auto") == "auto":
+            state["rgb"]["hex"] = str((state.get("autoColors") or {}).get("happy", "#38BDF8"))
+            _sync_hardware_locked(state)
         append_history(state, "Boop", state["statusText"], state["rgb"]["hex"])
         saved = save_state(state, DATA_DIR)
     return _tool_result("booped", saved)
+
+
+@mcp.tool(meta={"ui": {"visibility": ["app"]}})
+def app_set_behavior(behavior: str = "auto") -> CallToolResult:
+    """App-only tool to manually change pet state/behavior (auto, roam, sleep, party, work, idle)."""
+    beh = behavior.strip().lower()
+    mapping = {
+        "auto": ("happy", "Back to live Agy sync!", False),
+        "roam": ("working", "Exploring the screen!", True),
+        "sleep": ("sleepy", "Zzz... Nap mode activated", False),
+        "party": ("party", "Party time!! Confetti everywhere!", True),
+        "work": ("working", "Typing at lightspeed!", False),
+        "idle": ("idle", "Chilling by your chat...", False),
+    }
+    mood, speech, roam = mapping.get(beh, ("idle", "Ready!", False))
+    if beh not in mapping:
+        beh = "auto"
+
+    with _STATE_LOCK:
+        state = load_state(DATA_DIR)
+        state["behavior"] = beh
+        state["roam"] = roam
+        state["mood"] = mood
+        state["statusText"] = speech
+        if beh != "sleep":
+            state["lastAgentActivityAt"] = time.time()
+        if (state.get("rgb") or {}).get("mode", "auto") == "auto":
+            state["rgb"]["hex"] = str((state.get("autoColors") or {}).get(mood, "#3B82F6"))
+            _sync_hardware_locked(state)
+        append_history(state, "State", speech, state["rgb"]["hex"])
+        saved = save_state(state, DATA_DIR)
+    return _tool_result("behavior_updated", saved)
+
+
+@mcp.tool(meta={"ui": {"visibility": ["app"]}})
+def app_talk_to_pet(message: str = "hi") -> CallToolResult:
+    """App-only tool to speak words to the pet and make it react with mood, speech, and XP."""
+    text = (message or "").strip()
+    if not text:
+        return app_pet_boop()
+    with _STATE_LOCK:
+        state = load_state(DATA_DIR)
+        skin = str(state.get("skin") or "cyber-cat")
+        mood, reply, xp_gain = react_to_words(text, skin)
+        state["mood"] = mood
+        state["statusText"] = reply
+        state["xp"] = int(state.get("xp", 0)) + xp_gain
+        state["behavior"] = "sleep" if mood == "sleepy" else ("party" if mood == "party" else "auto")
+        if mood != "sleepy":
+            state["lastAgentActivityAt"] = time.time()
+        if (state.get("rgb") or {}).get("mode", "auto") == "auto":
+            state["rgb"]["hex"] = str((state.get("autoColors") or {}).get(mood, "#3B82F6"))
+            _sync_hardware_locked(state)
+        append_history(state, "Chat", f"{text[:24]} -> {reply[:40]}", state["rgb"]["hex"])
+        saved = save_state(state, DATA_DIR)
+    return _tool_result("replied", saved)
 
 
 @mcp.tool(meta={"ui": {"visibility": ["app"]}})

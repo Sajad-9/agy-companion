@@ -226,6 +226,41 @@ html, body {
   gap: 8px;
 }
 
+.behavior-row {
+  margin-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.behavior-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.talk-row {
+  margin-top: 7px;
+  display: flex;
+  gap: 6px;
+}
+
+.talk-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-primary, rgba(148, 163, 184, 0.25));
+  background: var(--color-background-primary, #0c101b);
+  color: var(--color-text-primary, #eef2ff);
+  font-size: 12px;
+  outline: none;
+}
+
+.talk-row input[type="text"]:focus {
+  border-color: var(--accent-neon);
+}
+
 .skin-pills, .effect-pills {
   display: flex;
   flex-wrap: wrap;

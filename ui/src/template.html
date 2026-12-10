@@ -54,6 +54,22 @@
           <span id="size-readout" class="mono">1.0x</span>
         </label>
       </div>
+
+      <div class="behavior-row">
+        <div class="behavior-pills" id="behavior-pills">
+          <button class="pill small active" data-behavior="auto" title="Sync automatically with Agy + auto-sleep when idle">🔄 Auto</button>
+          <button class="pill small" data-behavior="roam" title="Walk around">🚶 Walk</button>
+          <button class="pill small" data-behavior="sleep" title="Nap time">💤 Sleep</button>
+          <button class="pill small" data-behavior="party" title="Celebrate!">🎉 Party</button>
+          <button class="pill small" data-behavior="work" title="Coding focus">⚡ Work</button>
+          <button class="pill small" data-behavior="idle" title="Calm idle">😌 Chill</button>
+        </div>
+      </div>
+
+      <form id="talk-form" class="talk-row">
+        <input id="talk-input" type="text" maxlength="60" placeholder="Say something to your pet (e.g. hi, dance, coffee, sleep)..." />
+        <button type="submit" class="action-btn">Send</button>
+      </form>
     </section>
 
     <section class="kbd-card">

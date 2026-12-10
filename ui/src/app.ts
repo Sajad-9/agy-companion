@@ -18,6 +18,8 @@ interface CompanionState {
   skin: Skin;
   size: number;
   mood: string;
+  behavior?: string;
+  roam?: boolean;
   statusText: string;
   lastTool: string;
   lastEvent: string;
@@ -116,6 +118,9 @@ const particles: Particle[] = [];
 const keyCells: KeyCell[] = [];
 let rippleOrigin: { row: number; col: number; start: number } | null = null;
 let boopBounce = 0;
+let petWalkX = 0;
+let petWalkDir = 1;
+let lastFrameTs = 0;
 let lastSpawnTs = 0;
 let lastTypeTs = 0;
 let audioCtx: AudioContext | null = null;
@@ -136,6 +141,8 @@ const canvas = document.getElementById("pet-canvas") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
 const sizeSlider = document.getElementById("size-slider") as HTMLInputElement;
 const sizeReadout = document.getElementById("size-readout")!;
+const talkForm = document.getElementById("talk-form") as HTMLFormElement;
+const talkInput = document.getElementById("talk-input") as HTMLInputElement;
 const hexTag = document.getElementById("hex-tag")!;
 const autoSyncToggle = document.getElementById("auto-sync-toggle") as HTMLInputElement;
 const colorPicker = document.getElementById("color-picker") as HTMLInputElement;
@@ -659,6 +666,32 @@ function renderLoop(now: number) {
     ctx.clearRect(0, 0, rect.width, rect.height);
 
     const accent = state.rgb.hex || "#3B82F6";
+    const dt = lastFrameTs ? Math.min(0.05, (now - lastFrameTs) / 1000) : 0.016;
+    lastFrameTs = now;
+
+    // Autonomous movement across the stage when active/roaming
+    const shouldMove =
+      state.behavior === "roam" ||
+      state.roam ||
+      state.mood === "working" ||
+      state.mood === "party" ||
+      state.mood === "celebrating";
+    const maxWalk = Math.max(0, rect.width / 2 - 64 * state.size);
+    if (shouldMove && maxWalk > 8) {
+      const speed = state.mood === "party" ? 72 : state.mood === "working" ? 48 : 34;
+      petWalkX += petWalkDir * speed * dt;
+      if (petWalkX > maxWalk) {
+        petWalkX = maxWalk;
+        petWalkDir = -1;
+      } else if (petWalkX < -maxWalk) {
+        petWalkX = -maxWalk;
+        petWalkDir = 1;
+      }
+    } else if (state.mood === "sleepy" || state.mood === "idle") {
+      petWalkX *= 0.96;
+    }
+
+    const petX = rect.width / 2 + petWalkX;
     const centerY = rect.height * 0.5;
     const footOffset =
       state.skin === "rog-bot" ? 60 : state.skin === "pixel-dragon" ? 46 : state.skin === "agy-orb" ? 44 : 54;
@@ -671,7 +704,7 @@ function renderLoop(now: number) {
     ctx.globalAlpha = 0.2 * shadowBounce;
     ctx.beginPath();
     ctx.ellipse(
-      rect.width / 2,
+      petX,
       shadowY,
       44 * state.size * shadowBounce,
       9 * state.size * shadowBounce,
@@ -686,11 +719,11 @@ function renderLoop(now: number) {
     if (now - lastSpawnTs > 380) {
       lastSpawnTs = now;
       if (state.mood === "working") {
-        spawnParticles("spark", 2, accent, rect.width / 2, centerY + 10 * state.size);
+        spawnParticles("spark", 2, accent, petX, centerY + 10 * state.size);
       } else if (state.mood === "celebrating" || state.mood === "party") {
-        spawnParticles("confetti", 4, accent, rect.width / 2, centerY - 24 * state.size);
+        spawnParticles("confetti", 4, accent, petX, centerY - 24 * state.size);
       } else if (state.mood === "sleepy") {
-        spawnParticles("zzz", 1, "#94A3B8", rect.width / 2 + 26 * state.size, centerY - 28 * state.size);
+        spawnParticles("zzz", 1, "#94A3B8", petX + 26 * state.size, centerY - 28 * state.size);
       }
     }
 
@@ -704,9 +737,11 @@ function renderLoop(now: number) {
 
     boopBounce = Math.max(0, boopBounce * 0.88);
 
-    // Draw scaled Pet
+    // Draw scaled Pet with subtle lean while walking
+    const lean = shouldMove && maxWalk > 8 ? petWalkDir * 0.06 : 0;
     ctx.save();
-    ctx.translate(rect.width / 2, centerY);
+    ctx.translate(petX, centerY);
+    ctx.rotate(lean);
     ctx.scale(state.size, state.size);
     if (state.skin === "rog-bot") drawRogBot(t, accent, state.mood);
     else if (state.skin === "pixel-dragon") drawPixelDragon(t, accent, state.mood);
@@ -823,6 +858,9 @@ function applyState(next: CompanionState | undefined) {
   document.querySelectorAll<HTMLButtonElement>("#skin-pills .pill").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.skin === state.skin);
   });
+  document.querySelectorAll<HTMLButtonElement>("#behavior-pills .pill").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.behavior === (state.behavior || "auto"));
+  });
   document.querySelectorAll<HTMLButtonElement>("#effect-pills .pill").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.effect === state.rgb.effect);
   });
@@ -903,6 +941,23 @@ document.querySelectorAll<HTMLButtonElement>("#skin-pills .pill").forEach((btn) 
     playSynth("click");
     void callAppTool("app_update_prefs", { skin: btn.dataset.skin });
   });
+});
+
+document.querySelectorAll<HTMLButtonElement>("#behavior-pills .pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    playSynth("click");
+    void callAppTool("app_set_behavior", { behavior: btn.dataset.behavior });
+  });
+});
+
+talkForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = talkInput.value.trim();
+  if (!text) return;
+  talkInput.value = "";
+  boopBounce = 0.85;
+  playSynth("boop");
+  void callAppTool("app_talk_to_pet", { message: text });
 });
 
 sizeSlider.addEventListener("input", () => {
