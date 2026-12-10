@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agy Companion &amp; RGB Studio</title>
+  <style>/*__APP_CSS__*/</style>
+</head>
+<body>
+  <div id="app" class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="pulse-dot" id="mood-dot"></span>
+        <div>
+          <div class="title-row">
+            <h1>Agy Companion</h1>
+            <span class="level-badge" id="level-badge">Lv.1</span>
+          </div>
+          <div class="xp-wrap">
+            <div class="xp-bar"><div class="xp-fill" id="xp-fill"></div></div>
+            <span class="xp-text" id="xp-text">0 / 100 XP</span>
+          </div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="sound-btn" class="icon-btn" title="Toggle synth sounds">🔊</button>
+        <button id="hw-pill" class="hw-pill" title="RGB Hardware Status">Virtual RGB</button>
+      </div>
+    </header>
+
+    <section class="stage-card">
+      <div class="speech-row">
+        <div class="mood-chip" id="mood-chip">IDLE</div>
+        <div class="speech-bubble" id="speech-bubble">Ready to code together!</div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="pet-canvas" aria-label="Interactive animated companion"></canvas>
+        <div class="stage-hint">Click pet to boop (+5 XP)</div>
+      </div>
+
+      <div class="pet-controls">
+        <div class="skin-pills" id="skin-pills">
+          <button class="pill active" data-skin="cyber-cat">🐱 Cyber-Cat</button>
+          <button class="pill" data-skin="rog-bot">🤖 ROG Bot</button>
+          <button class="pill" data-skin="pixel-dragon">🐉 Dragon</button>
+        </div>
+        <label class="size-control">
+          <span>Size</span>
+          <input id="size-slider" type="range" min="0.6" max="1.8" step="0.05" value="1.0" />
+          <span id="size-readout" class="mono">1.0x</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="kbd-card">
+      <div class="section-head">
+        <div class="section-title">
+          <span>Virtual &amp; Hardware RGB</span>
+          <span class="hex-tag mono" id="hex-tag">#3B82F6</span>
+        </div>
+        <label class="toggle-sync">
+          <input id="auto-sync-toggle" type="checkbox" checked />
+          <span>Auto Hook Sync</span>
+        </label>
+      </div>
+
+      <div id="kbd-grid" class="kbd-grid" aria-label="Live RGB keyboard preview"></div>
+
+      <div class="rgb-controls">
+        <div class="preset-row" id="preset-row">
+          <button class="swatch" data-hex="#FF0028" title="ROG Red" style="--c:#FF0028">ROG</button>
+          <button class="swatch" data-hex="#FF2A6D" title="Cyberpunk" style="--c:#FF2A6D">Cyber</button>
+          <button class="swatch" data-hex="#00FF66" title="Matrix" style="--c:#00FF66">Matrix</button>
+          <button class="swatch" data-hex="#06B6D4" title="Ocean" style="--c:#06B6D4">Ocean</button>
+          <button class="swatch" data-hex="#A855F7" title="Violet" style="--c:#A855F7">Violet</button>
+          <button class="swatch" data-hex="#F59E0B" title="Gold" style="--c:#F59E0B">Gold</button>
+          <label class="color-picker-btn" title="Custom Hex">
+            <input id="color-picker" type="color" value="#3B82F6" />
+            <span>Custom</span>
+          </label>
+        </div>
+
+        <div class="effect-row">
+          <div class="effect-pills" id="effect-pills">
+            <button class="pill small" data-effect="solid">Solid</button>
+            <button class="pill small active" data-effect="pulse">Pulse</button>
+            <button class="pill small" data-effect="wave">Wave</button>
+            <button class="pill small" data-effect="rainbow">Rainbow</button>
+          </div>
+          <label class="bright-control">
+            <span>☀</span>
+            <input id="bright-slider" type="range" min="10" max="100" step="5" value="100" />
+            <span id="bright-readout" class="mono">100%</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-grid">
+      <div class="stat-box">
+        <span class="stat-label">Tools Run</span>
+        <strong class="stat-val mono" id="stat-tools">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Sessions</span>
+        <strong class="stat-val mono" id="stat-sessions">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Boops</span>
+        <strong class="stat-val mono" id="stat-boops">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Errors</span>
+        <strong class="stat-val mono" id="stat-errors">0</strong>
+      </div>
+    </section>
+
+    <details id="hw-drawer" class="drawer">
+      <summary>⚡ ROG / OpenRGB Hardware Setup &amp; Hook Feed</summary>
+      <div class="drawer-body">
+        <div class="hw-box">
+          <div id="hw-status-detail" class="hw-detail">Checking RGB backends...</div>
+          <button id="test-rgb-btn" class="action-btn">Test Hardware Flash</button>
+        </div>
+        <ol class="setup-steps">
+          <li>Install <strong>OpenRGB</strong> (supports ASUS ROG, Razer, Corsair, Logitech &amp; more) or register ASUS Aura SDK.</li>
+          <li>In OpenRGB, open <strong>SDK Server</strong> tab and click <strong>Start Server</strong> (default port <code>6742</code>).</li>
+          <li>Keep <strong>Auto Hook Sync</strong> enabled so your keyboard reacts live as Agy thinks, edits, and finishes!</li>
+        </ol>
+        <div class="feed-title">Recent Live Events</div>
+        <ul id="event-feed" class="event-feed"></ul>
+      </div>
+    </details>
+  </div>
+
+  <script>/*__APP_JS__*/</script>
+</body>
+</html>

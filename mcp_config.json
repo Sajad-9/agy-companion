@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "companion": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${PLUGIN_ROOT}/server",
+        "python",
+        "server.py",
+        "--data-dir",
+        "${PLUGIN_DATA}"
+      ]
+    }
+  }
+}

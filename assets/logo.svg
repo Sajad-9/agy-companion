@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="neon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="50%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#FF2A6D"/>
+    </linearGradient>
+    <linearGradient id="inner" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#090D16"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer cyber shield / badge with ~10% margin -->
+  <rect x="12" y="12" width="104" height="104" rx="26" fill="url(#inner)" stroke="url(#neon)" stroke-width="5"/>
+  <!-- Cat / Mech ears -->
+  <polygon points="32,48 40,24 54,40" fill="#090D16" stroke="#06B6D4" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="96,48 88,24 74,40" fill="#090D16" stroke="#FF2A6D" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Head -->
+  <rect x="30" y="38" width="68" height="48" rx="18" fill="#13182B" stroke="url(#neon)" stroke-width="4"/>
+  <!-- Visor / Eyes -->
+  <rect x="40" y="52" width="48" height="18" rx="9" fill="#060913"/>
+  <circle cx="52" cy="61" r="5" fill="#06B6D4"/>
+  <circle cx="76" cy="61" r="5" fill="#FF2A6D"/>
+  <!-- Mouth -->
+  <path d="M58 75 Q64 80 70 75" fill="none" stroke="#A855F7" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- RGB Keyboard bar -->
+  <rect x="30" y="94" width="14" height="8" rx="3" fill="#FF2A6D"/>
+  <rect x="48" y="94" width="14" height="8" rx="3" fill="#A855F7"/>
+  <rect x="66" y="94" width="14" height="8" rx="3" fill="#06B6D4"/>
+  <rect x="84" y="94" width="14" height="8" rx="3" fill="#10B981"/>
+</svg>

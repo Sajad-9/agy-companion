@@ -1,0 +1,21 @@
+{
+  "name": "agy-companion",
+  "displayName": "Agy Companion & RGB",
+  "version": "1.0.0",
+  "description": "Animated Cyber-Cat, ROG Mech-Bot & Pixel Dragon companion in your Antigravity side pane with live agent-state reactions, XP leveling, virtual RGB keyboard, and OpenRGB / ASUS Aura hardware sync.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Sajad Hoseini",
+    "url": "https://github.com/Sajad-9"
+  },
+  "homepage": "https://github.com/Sajad-9/agy-companion",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sajad-9/agy-companion"
+  },
+  "suggestedPrompts": [
+    "Open my Agy Companion pet and RGB studio",
+    "Set my keyboard RGB to cyberpunk neon pink and show the pet",
+    "Switch my companion skin to ROG Mech-Bot and trigger celebration mode"
+  ]
+}

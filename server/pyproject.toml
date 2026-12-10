@@ -1,0 +1,12 @@
+[project]
+name = "agy-companion-server"
+version = "1.0.0"
+description = "MCP server and RGB hardware bridge for Agy Companion"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=2.0.0",
+    "openrgb-python>=0.2.15",
+]
+
+[project.optional-dependencies]
+aura = ["pywin32>=306; sys_platform == 'win32'"]
