@@ -23,7 +23,7 @@
 * **📏 Resizable & Interactive** — Scale your companion from `0.6x` to `1.8x` right in the Antigravity Side Pane, click to **boop** for `+5 XP`, and level up as your agent runs tools and completes tasks.
 * **⌨️ Live Virtual RGB Keyboard (Works Everywhere)** — No RGB hardware? No problem! A 60% mechanical RGB keyboard visualizer glows in real time inside the Side Pane and types alongside your agent.
 * **⚡ Real Hardware RGB Sync (ASUS ROG, Razer, Corsair, Logitech & more)** — Connects automatically to **OpenRGB SDK** (port `6742`) or **ASUS Aura SDK**, plus lets you tell Antigravity directly: *"Set my keyboard to cyberpunk pink."*
-* **🪝 Zero-Lag Lifecycle Hooks** — Pure stdlib hook handler reacts to `SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, and `Stop` events without slowing down the agent loop.
+* **🪝 Zero-Lag Lifecycle Hooks** — Pure stdlib hook handler reacts to `SessionStart`, `PreInvocation`, `PostToolUse`, and `Stop` events without slowing down the agent loop or interfering with tool permissions.
 
 ---
 
@@ -35,7 +35,7 @@ When **Auto Hook Sync** is enabled, both your pet and your keyboard lighting rea
 | :--- | :--- | :--- |
 | `SessionStart` | Happy | `#38BDF8` Sky Blue |
 | `PreInvocation` (Thinking) | Thinking (orbiting orbs) | `#A855F7` Neon Violet |
-| `PreToolUse` (Editing / Commands) | Working (typing sparks) | `#06B6D4` Cyber Cyan |
+| `PostToolUse` (Tools & Edits) | Working (typing sparks) | `#06B6D4` Cyber Cyan |
 | `PostToolUse` / `Stop` (Error) | Alert / Error shake | `#EF4444` Crimson Flash |
 | `Stop` (Task Complete) | Celebrating (confetti) | `#10B981` Emerald Pulse |
 
@@ -100,7 +100,7 @@ Antigravity MCP App Iframe (dist/companion.html)           ▼
 
 ### Repository Layout
 * `plugin.json` — Antigravity plugin manifest & starter prompts
-* `hooks.json` — Lifecycle event hooks (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`)
+* `hooks.json` — Lifecycle event hooks (`SessionStart`, `PreInvocation`, `PostToolUse`, `Stop`)
 * `mcp_config.json` — MCP server launch config via `uv`
 * `server/` — Python MCP server, atomic `state_store.py`, fast `hook_handler.py`, and `rgb_bridge.py`
 * `ui/` — TypeScript + Canvas + `@modelcontextprotocol/ext-apps` source bundled via `esbuild` into `dist/companion.html`

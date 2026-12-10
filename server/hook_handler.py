@@ -50,6 +50,8 @@ def main() -> None:
     elif event == "PostToolUse":
         tool_call = payload.get("toolCall") or {}
         tool_name = str(tool_call.get("name") or state.get("lastTool") or "tool")
+        state["lastTool"] = tool_name
+        state["toolCount"] = int(state.get("toolCount", 0)) + 1
         err = payload.get("error")
         if err:
             mood = "error"
@@ -58,7 +60,7 @@ def main() -> None:
         else:
             mood = "working"
             status = f"Completed {tool_name}"
-            xp_gain = 3
+            xp_gain = 6
     elif event == "Stop":
         reason = str(payload.get("terminationReason") or "")
         err = str(payload.get("error") or "")
