@@ -1,4 +1,4 @@
-"""Universal RGB hardware bridge: OpenRGB SDK + ASUS Aura SDK + Virtual preview."""
+"""Universal RGB hardware bridge: ASUS ROG HID + OpenRGB SDK + ASUS Aura COM + Virtual."""
 
 from __future__ import annotations
 
@@ -23,6 +23,13 @@ RGB_PRESETS: dict[str, str] = {
     "gold": "#F59E0B",
     "white": "#F8FAFC",
     "off": "#000000",
+}
+
+ASUS_VENDOR_ID = 0x0B05
+ASUS_AURA_PIDS = {
+    0x19B6, 0x1A30, 0x1854, 0x1869, 0x1866, 0x1822, 0x1837, 0x184A, 0x183D,
+    0x8502, 0x1807, 0x17E0, 0x1ABE, 0x1B4C, 0x1B6E, 0x1B2C, 0x8854, 0x1CE7,
+    0x1CE6, 0x1BF2, 0x1BF3, 0x1CD7, 0x1CD8, 0x4B42, 0x18C6,
 }
 
 _HEX_RE = re.compile(r"^#?([0-9a-fA-F]{6})$")
@@ -62,7 +69,7 @@ def _is_port_open(host: str, port: int, timeout: float = 0.08) -> bool:
 
 
 class RGBBridge:
-    """Manages hardware RGB output across OpenRGB and ASUS Aura SDK."""
+    """Manages hardware RGB output across OpenRGB, ASUS ROG HID, and ASUS Aura COM."""
 
     def __init__(self) -> None:
         self.openrgb_host = os.environ.get("OPENRGB_HOST", "127.0.0.1")
@@ -90,7 +97,6 @@ class RGBBridge:
             for dev in devices:
                 names.append(dev.name)
                 try:
-                    # Prefer direct/custom mode if available so set_color sticks
                     for mode in getattr(dev, "modes", []):
                         if mode.name.lower() in ("direct", "static", "custom"):
                             dev.set_mode(mode)
@@ -116,6 +122,90 @@ class RGBBridge:
                 "lastError": str(exc),
             }
 
+    def _try_asus_hid(self, r: int, g: int, b: int, effect: str = "solid") -> dict[str, Any] | None:
+        """Direct ASUS ROG / TUF Aura USB HID protocol (works without Aura COM or OpenRGB)."""
+        try:
+            import hid  # type: ignore[import-not-found]
+        except ImportError:
+            return None
+
+        try:
+            candidates = [
+                d
+                for d in hid.enumerate(ASUS_VENDOR_ID, 0)
+                if d.get("product_id") in ASUS_AURA_PIDS
+                and d.get("usage_page") == 0xFF31
+                and d.get("usage") == 0x79
+            ]
+            if not candidates:
+                return None
+
+            aura_mode = 0x01 if effect == "pulse" else (0x03 if effect == "rainbow" else 0x00)
+            msg = bytearray(64)
+            msg[0] = 0x5D
+            msg[1] = 0xB3
+            msg[2] = 0x00
+            msg[3] = aura_mode
+            msg[4] = r
+            msg[5] = g
+            msg[6] = b
+            msg[7] = 0xEB
+            msg[8] = 0x00
+            msg[9] = 0xFF if (r == 0 and g == 0 and b == 0) else 0x00
+            msg[10] = r
+            msg[11] = g
+            msg[12] = b
+
+            msg_set = bytearray(64)
+            msg_set[0] = 0x5D
+            msg_set[1] = 0xB5
+
+            msg_apply = bytearray(64)
+            msg_apply[0] = 0x5D
+            msg_apply[1] = 0xB4
+
+            devices_found: list[str] = []
+            last_err = ""
+            for info in candidates:
+                label = str(info.get("product_string") or f"ASUS ROG (0x{info['product_id']:04X})")
+                h = hid.device()
+                try:
+                    h.open_path(info["path"])
+                    h.write(bytes(msg))
+                    h.write(bytes(msg_apply))
+                    h.write(bytes(msg_set))
+                    devices_found.append(f"{label} [0x{info['product_id']:04X}]")
+                except Exception as exc:
+                    last_err = str(exc)
+                finally:
+                    try:
+                        h.close()
+                    except Exception:
+                        pass
+
+            if devices_found:
+                return {
+                    "backend": "asus-hid",
+                    "connected": True,
+                    "devices": devices_found,
+                    "lastError": "",
+                }
+            if last_err:
+                return {
+                    "backend": "asus-hid",
+                    "connected": False,
+                    "devices": [],
+                    "lastError": last_err,
+                }
+            return None
+        except Exception as exc:
+            return {
+                "backend": "asus-hid",
+                "connected": False,
+                "devices": [],
+                "lastError": str(exc),
+            }
+
     def _try_aura_com(self, r: int, g: int, b: int) -> dict[str, Any] | None:
         if sys.platform != "win32":
             return None
@@ -128,7 +218,6 @@ class RGBBridge:
                 self._aura = win32com.client.Dispatch("aura.sdk.1")
                 self._aura.SwitchMode()
             devices = self._aura.Enumerate(0)
-            # ASUS Aura SDK uses 0x00BBGGRR (BGR packed uint32)
             aura_color = (b << 16) | (g << 8) | r
             names: list[str] = []
             for dev in devices:
@@ -155,7 +244,7 @@ class RGBBridge:
                 "lastError": err_msg,
             }
 
-    def apply_color(self, hex_color: str, brightness: int = 100) -> dict[str, Any]:
+    def apply_color(self, hex_color: str, brightness: int = 100, effect: str = "solid") -> dict[str, Any]:
         """Push an RGB update to any connected hardware, or fall back to virtual mode."""
         r, g, b = hex_to_rgb(hex_color, brightness)
 
@@ -163,15 +252,19 @@ class RGBBridge:
         if openrgb_status and openrgb_status.get("connected"):
             return openrgb_status
 
+        hid_status = self._try_asus_hid(r, g, b, effect)
+        if hid_status and hid_status.get("connected"):
+            return hid_status
+
         aura_status = self._try_aura_com(r, g, b)
         if aura_status and aura_status.get("connected"):
             return aura_status
 
         last_err = ""
-        if openrgb_status and openrgb_status.get("lastError"):
-            last_err = openrgb_status["lastError"]
-        elif aura_status and aura_status.get("lastError"):
-            last_err = aura_status["lastError"]
+        for st in (openrgb_status, hid_status, aura_status):
+            if st and st.get("lastError"):
+                last_err = st["lastError"]
+                break
 
         return {
             "backend": "virtual",

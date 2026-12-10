@@ -129,6 +129,17 @@ html, body {
   padding: 4px 8px;
 }
 
+.icon-btn.active {
+  border-color: var(--accent-neon);
+  background: color-mix(in srgb, var(--accent-neon) 24%, transparent);
+}
+
+.shell.mini-mode .kbd-card,
+.shell.mini-mode .stats-grid,
+.shell.mini-mode .drawer {
+  display: none;
+}
+
 .hw-pill {
   padding: 4px 9px;
   font-size: 11px;

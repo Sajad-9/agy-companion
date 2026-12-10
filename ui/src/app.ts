@@ -4,7 +4,7 @@ import {
   applyHostStyleVariables,
 } from "@modelcontextprotocol/ext-apps";
 
-type Skin = "cyber-cat" | "rog-bot" | "pixel-dragon";
+type Skin = "cyber-cat" | "rog-bot" | "pixel-dragon" | "agy-orb";
 type Effect = "solid" | "pulse" | "wave" | "rainbow";
 
 interface HistoryItem {
@@ -28,6 +28,7 @@ interface CompanionState {
   errorCount: number;
   petCount: number;
   soundEnabled: boolean;
+  desktopPetRunning?: boolean;
   rgb: {
     mode: "auto" | "manual";
     hex: string;
@@ -125,6 +126,9 @@ const levelBadge = document.getElementById("level-badge")!;
 const xpFill = document.getElementById("xp-fill")!;
 const xpText = document.getElementById("xp-text")!;
 const soundBtn = document.getElementById("sound-btn")!;
+const floatBtn = document.getElementById("float-btn")!;
+const miniBtn = document.getElementById("mini-btn")!;
+const shellEl = document.getElementById("app")!;
 const hwPill = document.getElementById("hw-pill")!;
 const moodChip = document.getElementById("mood-chip")!;
 const speechBubble = document.getElementById("speech-bubble")!;
@@ -560,6 +564,86 @@ function drawPixelDragon(t: number, accent: string, mood: string) {
   ctx.restore();
 }
 
+function drawAgyOrb(t: number, accent: string, mood: string) {
+  const hover = Math.sin(t * 3.8) * 5 + boopBounce * -14;
+  const shake = mood === "error" ? Math.sin(t * 42) * 4 : 0;
+  ctx.save();
+  ctx.translate(shake, hover);
+
+  // Rotating orbital ring
+  ctx.save();
+  ctx.rotate(Math.sin(t * 1.4) * 0.22);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 44, 14, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Floating hands
+  const handY = mood === "working" ? Math.sin(t * 20) * 6 : Math.sin(t * 3) * 3;
+  ctx.fillStyle = "#1E293B";
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(-34, 10 + handY, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(34, 10 - handY, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Core Antigravity sphere
+  ctx.fillStyle = "#0F172A";
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, -4, 30, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Expressive eyes
+  const eyeColor = mood === "error" ? "#EF4444" : accent;
+  ctx.fillStyle = eyeColor;
+  ctx.strokeStyle = eyeColor;
+  ctx.shadowColor = eyeColor;
+  ctx.shadowBlur = 12;
+  if (mood === "sleepy") {
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-16, -6); ctx.lineTo(-6, -6);
+    ctx.moveTo(6, -6); ctx.lineTo(16, -6);
+    ctx.stroke();
+  } else if (mood === "happy" || mood === "celebrating" || mood === "party") {
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(-11, -4, 5, Math.PI, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(11, -4, 5, Math.PI, 0);
+    ctx.stroke();
+  } else {
+    const lookX = mood === "thinking" ? Math.sin(t * 3) * 3 : 0;
+    ctx.beginPath();
+    ctx.ellipse(-10 + lookX, -6, 4.5, 6.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(10 + lookX, -6, 4.5, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+
+  if (mood === "thinking") {
+    for (let i = 0; i < 3; i++) {
+      const a = t * 3.5 + (i * Math.PI * 2) / 3;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 44, -22 + Math.sin(a) * 10, 3, 0, Math.PI * 2);
+      ctx.fillStyle = accent;
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 function renderLoop(now: number) {
   const t = now / 1000;
   const dpr = window.devicePixelRatio || 1;
@@ -576,7 +660,8 @@ function renderLoop(now: number) {
 
     const accent = state.rgb.hex || "#3B82F6";
     const centerY = rect.height * 0.5;
-    const footOffset = state.skin === "rog-bot" ? 60 : state.skin === "pixel-dragon" ? 46 : 54;
+    const footOffset =
+      state.skin === "rog-bot" ? 60 : state.skin === "pixel-dragon" ? 46 : state.skin === "agy-orb" ? 44 : 54;
     const shadowY = Math.min(rect.height - 8, centerY + footOffset * state.size);
     const shadowBounce = Math.max(0.72, 1 - boopBounce * 0.24);
 
@@ -625,6 +710,7 @@ function renderLoop(now: number) {
     ctx.scale(state.size, state.size);
     if (state.skin === "rog-bot") drawRogBot(t, accent, state.mood);
     else if (state.skin === "pixel-dragon") drawPixelDragon(t, accent, state.mood);
+    else if (state.skin === "agy-orb") drawAgyOrb(t, accent, state.mood);
     else drawCyberCat(t, accent, state.mood);
     ctx.restore();
 
@@ -712,6 +798,9 @@ function applyState(next: CompanionState | undefined) {
   xpFill.style.width = `${xpIntoLevel}%`;
   xpText.textContent = `${xpIntoLevel} / 100 XP`;
   soundBtn.textContent = state.soundEnabled ? "🔊" : "🔇";
+  const floatingOn = Boolean(state.desktopPetRunning);
+  floatBtn.textContent = floatingOn ? "🐾 Floating ON" : "🐾 Pop Out";
+  floatBtn.classList.toggle("active", floatingOn);
 
   moodChip.textContent = (state.mood || "idle").toUpperCase();
   speechBubble.textContent = state.statusText || "Ready!";
@@ -854,6 +943,17 @@ brightSlider.addEventListener("change", () => {
 
 soundBtn.addEventListener("click", () => {
   void callAppTool("app_update_prefs", { sound_enabled: !state.soundEnabled });
+});
+
+floatBtn.addEventListener("click", () => {
+  playSynth("celebrate");
+  void callAppTool("app_toggle_desktop_pet");
+});
+
+miniBtn.addEventListener("click", () => {
+  playSynth("click");
+  const isMini = shellEl.classList.toggle("mini-mode");
+  miniBtn.classList.toggle("active", isMini);
 });
 
 hwPill.addEventListener("click", () => {

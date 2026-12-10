@@ -23,6 +23,8 @@
         </div>
       </div>
       <div class="top-actions">
+        <button id="float-btn" class="icon-btn" title="Pop out transparent always-on-top desktop pet">🐾 Pop Out</button>
+        <button id="mini-btn" class="icon-btn" title="Toggle compact pet-only mode">Mini</button>
         <button id="sound-btn" class="icon-btn" title="Toggle synth sounds">🔊</button>
         <button id="hw-pill" class="hw-pill" title="RGB Hardware Status">Virtual RGB</button>
       </div>
@@ -44,6 +46,7 @@
           <button class="pill active" data-skin="cyber-cat">🐱 Cyber-Cat</button>
           <button class="pill" data-skin="rog-bot">🤖 ROG Bot</button>
           <button class="pill" data-skin="pixel-dragon">🐉 Dragon</button>
+          <button class="pill" data-skin="agy-orb">✨ Agy</button>
         </div>
         <label class="size-control">
           <span>Size</span>
@@ -124,8 +127,8 @@
           <button id="test-rgb-btn" class="action-btn">Test Hardware Flash</button>
         </div>
         <ol class="setup-steps">
-          <li>Install <strong>OpenRGB</strong> (supports ASUS ROG, Razer, Corsair, Logitech &amp; more) or register ASUS Aura SDK.</li>
-          <li>In OpenRGB, open <strong>SDK Server</strong> tab and click <strong>Start Server</strong> (default port <code>6742</code>).</li>
+          <li><strong>ASUS ROG Laptops:</strong> Auto-connects directly over USB HID (<code>VID 0x0B05</code>) even with Armoury Crate installed—click <strong>Test Hardware Flash</strong>!</li>
+          <li><strong>Other Brands (Razer, Corsair, Logitech, Desktops):</strong> Launch <strong>OpenRGB</strong> and start its <strong>SDK Server</strong> on port <code>6742</code>.</li>
           <li>Keep <strong>Auto Hook Sync</strong> enabled so your keyboard reacts live as Agy thinks, edits, and finishes!</li>
         </ol>
         <div class="feed-title">Recent Live Events</div>
